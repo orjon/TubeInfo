@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "server": "nodemon server.js",
+    "server": "node --watch server.js",
     "client": "pnpm --filter offyoupop-client dev",
     "dev": "concurrently \"pnpm server\" \"pnpm client\"",
     "build": "pnpm --filter offyoupop-client build",
@@ -16,15 +16,12 @@
   "author": "orjon.com",
   "license": "MIT",
   "dependencies": {
-    "config": "^3.3.1",
     "dotenv": "^8.2.0",
-    "express": "^4.17.1",
-    "express-validator": "^6.6.1",
-    "moment": "^2.29.0"
+    "express": "^4.22.3",
+    "moment": "^2.31.0"
   },
   "devDependencies": {
-    "concurrently": "^5.3.0",
-    "nodemon": "^2.0.4",
+    "concurrently": "^10.1.0",
     "supertest": "^7.3.2",
     "vitest": "^5.1.0"
   },
