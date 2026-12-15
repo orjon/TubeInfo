@@ -8,7 +8,11 @@ import {
   withColour,
   isFavourite,
   parseFavourites,
-  groupByLine
+  groupByLine,
+  defaultName,
+  renameColour,
+  parseNames,
+  NAME_MAX_LENGTH
 } from './favourites'
 
 const kx = { stationId: 'KXX', lineId: 'northern', direction: 'Northbound' }
@@ -153,5 +157,33 @@ describe('groupByLine', () => {
 
   it('is empty for no favourites', () => {
     expect(groupByLine([])).toEqual([])
+  })
+})
+
+describe('favourite names', () => {
+  it('are Favourite 1 to 4 by default, in the order of the colours', () => {
+    expect(COLOURS.map(defaultName)).toEqual(['Favourite 1', 'Favourite 2', 'Favourite 3', 'Favourite 4'])
+  })
+
+  it('renameColour sets one colour and leaves the others', () => {
+    expect(renameColour({ red: 'Gym' }, 'green', 'Work')).toEqual({ red: 'Gym', green: 'Work' })
+  })
+
+  it('renameColour tidies spaces and cuts long names', () => {
+    expect(renameColour({}, 'blue', '  a   b  ')).toEqual({ blue: 'a b' })
+    expect(renameColour({}, 'blue', 'x'.repeat(50)).blue).toHaveLength(NAME_MAX_LENGTH)
+  })
+
+  it('renameColour forgets a blank name or the default one', () => {
+    expect(renameColour({ blue: 'Old' }, 'blue', '  ')).toEqual({})
+    expect(renameColour({ blue: 'Old' }, 'blue', 'Favourite 3')).toEqual({})
+  })
+
+  it('parseNames reads back what was saved, leaving out anything wrong', () => {
+    expect(parseNames(JSON.stringify({ green: 'Work', pink: 'x', red: 7, blue: '' }))).toEqual({ green: 'Work' })
+  })
+
+  it.each([[null], [''], ['not json'], ['[1]'], ['"text"']])('parseNames gives no names for %s', (text) => {
+    expect(parseNames(text)).toEqual({})
   })
 })

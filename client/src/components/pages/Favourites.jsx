@@ -3,8 +3,10 @@ import { findLine, groupArrivals } from '../../Helpers'
 import { groupByLine, withColour } from '../../favourites'
 import { useFavourites } from '../../favouritesStore'
 import { useSelectedColour } from '../../selectedColourStore'
+import { useFavouriteNames } from '../../favouriteNamesStore'
 import { useArrivals, useStations, useStatuses } from '../../hooks'
 import ColourPicker from '../layout/ColourPicker'
+import FavouritesName from '../layout/FavouritesName'
 import DirectionArrivals from '../layout/DirectionArrivals'
 import Star from '../layout/Star'
 import Status from '../layout/Status'
@@ -99,6 +101,7 @@ const FavouriteLine = ({ line, stations: lineStations, allStations, statusesTime
 const Favourites = () => {
   const { favourites } = useFavourites()
   const [colour, setColour] = useSelectedColour()
+  const { nameOf } = useFavouriteNames()
   const { stations } = useStations()
   const { statuses, statusesTimeStamp } = useStatuses()
 
@@ -112,15 +115,16 @@ const Favourites = () => {
   return (
     <section className='station favourites'>
       <div className='card'>
-        <div className='row cardTitle'>
-          <h1>Favourites</h1>
+        <div className='cardTitle favouritesTitle'>
           <ColourPicker selected={colour} onSelect={setColour} />
+          <FavouritesName colour={colour} />
         </div>
 
         {lines.length === 0 ? (
           <p className='emptyFavourites'>
-            No {colour} favourites yet. Open a station and tap the star <Star filled={false} />{' '}
-            after a direction, such as Northbound, until it turns {colour}.
+            Nothing in {nameOf(colour)} yet. Open a station and tap the star{' '}
+            <Star filled={false} /> after a direction, such as Northbound, until it turns{' '}
+            {colour}.
           </p>
         ) : (
           <div className='ArrivalsGrid'>

@@ -87,3 +87,31 @@ export function groupByLine(list) {
   }
   return lines
 }
+
+// Each colour of favourites can be given a name; until then it is "Favourite 1" (yellow),
+// "Favourite 2" (green) and so on, in the order the star cycles through them.
+export const NAME_MAX_LENGTH = 30
+
+export const defaultName = (colour) => `Favourite ${COLOURS.indexOf(colour) + 1}`
+
+const cleanName = (name) =>
+  typeof name === 'string' ? name.trim().replace(/\s+/g, ' ').slice(0, NAME_MAX_LENGTH) : ''
+
+// Gives `colour` a new name. A blank name, or the default one, goes back to the default.
+export function renameColour(names, colour, name) {
+  const { [colour]: _old, ...others } = names
+  const clean = cleanName(name)
+  return clean === '' || clean === defaultName(colour) ? others : { ...others, [colour]: clean }
+}
+
+// Reads the saved names back. Anything unreadable gives no names, and anything that is
+// not a known colour with a usable name is left out.
+export function parseNames(text) {
+  try {
+    const saved = JSON.parse(text)
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {}
+    return COLOURS.reduce((names, colour) => renameColour(names, colour, saved[colour]), {})
+  } catch {
+    return {}
+  }
+}

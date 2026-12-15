@@ -7,6 +7,7 @@ import Station from './pages/Station'
 import Favourites from './pages/Favourites'
 import { setFavourites } from '../favouritesStore'
 import { setSelectedColour } from '../selectedColourStore'
+import { setFavouriteNames } from '../favouriteNamesStore'
 
 // The map needs a real browser (WebGL), and has nothing to do with favourites
 vi.mock('./layout/Map', () => ({ default: () => <div>map</div> }))
@@ -48,6 +49,7 @@ beforeEach(() => {
   window.localStorage.clear()
   setFavourites([])
   setSelectedColour('yellow')
+  setFavouriteNames({})
   window.scrollTo = () => {}
   vi.stubGlobal(
     'fetch',
@@ -70,7 +72,7 @@ function toParsed(a) {
 }
 
 const star = (name) => screen.findByRole('button', { name: new RegExp(name) })
-const colourStar = (colour) => screen.getByRole('button', { name: `${colour} favourites` })
+const colourStar = (colour) => screen.getByRole('button', { name: new RegExp(`\\(${colour}\\)$`) })
 // a favourite as saved; yellow unless said otherwise
 const fav = (stationId, lineId, direction, colour = 'yellow') => ({ stationId, lineId, direction, colour })
 
@@ -164,10 +166,10 @@ describe('keeping the favourites in the browser', () => {
 })
 
 describe('the favourites page', () => {
-  it('is one card titled Favourites, and says how to add one when there are none', () => {
+  it('is one card titled Favourite 1, and says how to add one when there are none', () => {
     renderAt('/favourites')
-    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Favourites'])
-    expect(screen.getByText(/No yellow favourites yet/)).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Favourite 1'])
+    expect(screen.getByText(/Nothing in Favourite 1 yet/)).toBeTruthy()
   })
 
   it("shows the line, the station and that direction's trains for a starred direction", async () => {
@@ -257,7 +259,7 @@ describe('the favourites page', () => {
     const northern = await star('Northern, Northbound')
     expect(northern.getAttribute('aria-label')).toMatch(/^Remove from favourites/)
     fireEvent.click(northern)
-    await waitFor(() => expect(screen.getByText(/No yellow favourites yet/)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/Nothing in Favourite 1 yet/)).toBeTruthy())
     expect(JSON.parse(window.localStorage.getItem('offyoupop.favourites.v1'))).toEqual([])
   })
 
@@ -266,7 +268,7 @@ describe('the favourites page', () => {
     renderAt('/favourites')
     expect(screen.getByText('Station no longer available')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /station no longer available/ }))
-    expect(screen.getByText(/No yellow favourites yet/)).toBeTruthy()
+    expect(screen.getByText(/Nothing in Favourite 1 yet/)).toBeTruthy()
   })
 
   it('says when a starred direction has no trains due', async () => {
@@ -280,10 +282,12 @@ describe('choosing a colour on the favourites page', () => {
   const COLOURS = ['yellow', 'green', 'blue', 'red']
   const selected = () => COLOURS.filter((c) => colourStar(c).classList.contains('selected'))
 
-  it('has the four coloured stars next to the title, with yellow circled to begin with', () => {
+  it('has the four coloured stars above the name, with yellow circled to begin with', () => {
     renderAt('/favourites')
-    const title = screen.getByRole('heading', { level: 1 }).closest('.cardTitle')
-    expect(within(title).getByRole('group', { name: 'Which favourites to show' })).toBeTruthy()
+    const heading = screen.getByRole('heading', { level: 1 })
+    const stars = screen.getByRole('group', { name: 'Which favourites to show' })
+    expect(heading.closest('.cardTitle').contains(stars)).toBe(true)
+    expect(stars.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     COLOURS.forEach((c) => expect(colourStar(c).classList.contains(c)).toBe(true))
     expect(selected()).toEqual(['yellow'])
     expect(colourStar('yellow').getAttribute('aria-pressed')).toBe('true')
@@ -308,7 +312,7 @@ describe('choosing a colour on the favourites page', () => {
     setFavourites([fav(KX.id, 'northern', 'Northbound', 'yellow')])
     renderAt('/favourites')
     fireEvent.click(colourStar('green'))
-    expect(screen.getByText(/No green favourites yet/)).toBeTruthy()
+    expect(screen.getByText(/Nothing in Favourite 2 yet/)).toBeTruthy()
     expect(screen.getByText(/until it turns green/)).toBeTruthy()
   })
 
@@ -320,5 +324,73 @@ describe('choosing a colour on the favourites page', () => {
 
     renderAt('/favourites')
     expect(selected()).toEqual(['red'])
+  })
+})
+
+describe('naming the favourites', () => {
+  const heading = () => screen.getByRole('heading', { level: 1 }).textContent
+  const pencil = () => screen.getByRole('button', { name: /^Rename/ })
+  const nameBox = () => screen.getByRole('textbox', { name: /^New name for/ })
+  const savedNames = () => JSON.parse(window.localStorage.getItem('offyoupop.favourites.names.v1'))
+
+  it('calls the four colours Favourite 1 to 4', () => {
+    renderAt('/favourites')
+    expect(['yellow', 'green', 'blue', 'red'].map((c) => colourStar(c).getAttribute('aria-label'))).toEqual([
+      'Favourite 1 (yellow)',
+      'Favourite 2 (green)',
+      'Favourite 3 (blue)',
+      'Favourite 4 (red)'
+    ])
+    fireEvent.click(colourStar('blue'))
+    expect(heading()).toBe('Favourite 3')
+  })
+
+  it('renames the colour shown with the pencil, saved with Enter', () => {
+    renderAt('/favourites')
+    fireEvent.click(colourStar('green'))
+    fireEvent.click(pencil())
+    expect(nameBox().value).toBe('Favourite 2')
+    fireEvent.change(nameBox(), { target: { value: '  Work   commute ' } })
+    fireEvent.keyDown(nameBox(), { key: 'Enter' })
+    expect(heading()).toBe('Work commute') // spaces tidied
+    expect(colourStar('green').getAttribute('aria-label')).toBe('Work commute (green)')
+    expect(savedNames()).toEqual({ green: 'Work commute' })
+    fireEvent.click(colourStar('yellow'))
+    expect(heading()).toBe('Favourite 1') // the others keep their names
+  })
+
+  it('also saves when leaving the box', () => {
+    renderAt('/favourites')
+    fireEvent.click(pencil())
+    fireEvent.change(nameBox(), { target: { value: 'Home' } })
+    fireEvent.blur(nameBox())
+    expect(heading()).toBe('Home')
+  })
+
+  it('puts the old name back with Escape', () => {
+    renderAt('/favourites')
+    fireEvent.click(pencil())
+    fireEvent.change(nameBox(), { target: { value: 'Oops' } })
+    const box = nameBox()
+    fireEvent.keyDown(box, { key: 'Escape' })
+    fireEvent.blur(box) // some browsers send this as the box goes away
+    expect(heading()).toBe('Favourite 1')
+    expect(savedNames()).toEqual({}) // nothing saved
+  })
+
+  it('goes back to the default name when the name is cleared', () => {
+    setFavouriteNames({ yellow: 'Home' })
+    renderAt('/favourites')
+    expect(heading()).toBe('Home')
+    fireEvent.click(pencil())
+    fireEvent.change(nameBox(), { target: { value: '   ' } })
+    fireEvent.keyDown(nameBox(), { key: 'Enter' })
+    expect(heading()).toBe('Favourite 1')
+  })
+
+  it('uses the name in the text shown when a colour has no favourites', () => {
+    setFavouriteNames({ yellow: 'Home' })
+    renderAt('/favourites')
+    expect(screen.getByText(/Nothing in Home yet/)).toBeTruthy()
   })
 })

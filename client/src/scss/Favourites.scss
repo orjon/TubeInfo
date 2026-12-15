@@ -42,13 +42,15 @@ $favouriteColours: (
   }
 }
 
-// The four coloured stars beside the Favourites title; the selected one has a ring
+// The four coloured stars at the top of the favourites page. The selected one has a
+// ring in its own colour, 75% of the button's size, so the tap area stays the same.
 .colourPicker {
   display: flex;
   gap: 4px;
-  margin-left: $spacing / 2;
+  margin-left: -0.25em; // the first star lines up with the name below it
 
   .colourButton {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -56,15 +58,19 @@ $favouriteColours: (
     height: 2em;
     padding: 0;
     background: none;
-    border: 2px solid transparent;
+    border: 0;
     border-radius: 50%;
     font-size: 1.15rem;
     line-height: 1;
     cursor: pointer;
 
     @include starColours;
-    &.selected {
-      border-color: $color_FontMain;
+    &.selected::after {
+      content: '';
+      position: absolute;
+      inset: 12.5%; // 75% across
+      border: 2px solid currentColor;
+      border-radius: 50%;
     }
     &:hover {
       transform: scale(1.1);
@@ -73,6 +79,60 @@ $favouriteColours: (
       outline: 2px solid #1c3f94;
       outline-offset: 1px;
     }
+  }
+}
+
+// The stars, then the name of the favourites shown with a pencil at the far right
+.favouritesTitle {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.favouritesName {
+  display: flex;
+  align-items: center;
+  gap: $spacing / 2;
+  min-height: 2.5rem;
+
+  h1 {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .editName {
+    margin-left: auto;
+    padding: 8px;
+    margin-right: -8px; // a bigger tap area without moving the pencil in from the edge
+    background: none;
+    border: 0;
+    font-size: 1.15rem;
+    line-height: 1;
+    color: $color_FontL2;
+    cursor: pointer;
+    &:hover {
+      color: $color_FontMain;
+    }
+    &:focus-visible {
+      outline: 2px solid #1c3f94;
+      border-radius: 4px;
+    }
+  }
+
+  // the same size and weight as the name, so editing does not make the line jump
+  .nameInput {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: inherit;
+    padding: 0 4px;
+    margin-left: -6px;
+    border: 2px solid $color_FontL3;
+    border-radius: 6px;
+    background: transparent;
   }
 }
 
