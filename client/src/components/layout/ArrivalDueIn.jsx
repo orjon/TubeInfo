@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
-import { formatDueIn } from '../../Helpers'
+import { formatArrivalTime, formatDueIn } from '../../Helpers'
+import '../../scss/ArrivalDueIn.scss'
 
+// "4m 09:12": minutes left (counting down every second), then the expected time
 const ArrivalDueIn = ({ expectedArrival }) => {
   const [dueIn, setDueIn] = useState(() => formatDueIn(expectedArrival))
 
@@ -10,7 +12,11 @@ const ArrivalDueIn = ({ expectedArrival }) => {
     return () => clearInterval(timer)
   }, [expectedArrival])
 
-  return <div className='end'>{dueIn}</div>
+  return (
+    <div className='end arrivalDue'>
+      {dueIn} {formatArrivalTime(expectedArrival)}
+    </div>
+  )
 }
 
 export default ArrivalDueIn

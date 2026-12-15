@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { findLine, findLineName, formatDueIn, formatTime, groupArrivals } from './Helpers'
+import {
+  findLine,
+  findLineName,
+  formatArrivalTime,
+  formatDueIn,
+  formatTime,
+  groupArrivals
+} from './Helpers'
 
 describe('formatDueIn', () => {
   const now = new Date('2026-01-01T10:00:00Z').getTime()
@@ -8,14 +15,27 @@ describe('formatDueIn', () => {
   it.each([
     [-30, 'overdue'],
     [-1, 'overdue'],
-    [0, 'due'],
-    [59, 'due'],
-    [60, '1 min'],
-    [119, '1 min'],
-    [120, '2 mins'],
-    [600, '10 mins']
+    [0, '<1m'],
+    [59, '<1m'],
+    [60, '1m'],
+    [119, '1m'],
+    [120, '2m'],
+    [600, '10m']
   ])('%i seconds from now is "%s"', (seconds, expected) => {
     expect(formatDueIn(at(seconds), now)).toBe(expected)
+  })
+})
+
+describe('formatArrivalTime', () => {
+  it.each([
+    ['2026-01-15T09:12:00Z', '09:12'], // winter: London is UTC
+    ['2026-01-15T09:12:48Z', '09:12'], // seconds dropped, not rounded up
+    ['2026-01-15T09:12:59.9Z', '09:12'],
+    ['2026-01-15T00:05:00Z', '00:05'], // midnight is 00, not 24
+    ['2026-01-15T23:59:30Z', '23:59'],
+    ['2026-07-15T08:12:00Z', '09:12'] // summer: London is an hour ahead
+  ])('%s is %s', (time, expected) => {
+    expect(formatArrivalTime(time)).toBe(expected)
   })
 })
 

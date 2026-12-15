@@ -1,0 +1,7 @@
+// "4m 09:12" at the end of an arrival row. The system font (San Francisco on Apple)
+// has digits of different widths, so ask for equal ones: right-aligned, the times and
+// the minutes then line up from one row to the next.
+.arrivalDue {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

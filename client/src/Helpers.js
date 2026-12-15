@@ -15,14 +15,23 @@ export function formatTime(timeStamp) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
-// "due", "1 min", "5 mins", "overdue"
+// "<1m", "1m", "5m", "overdue". Whole minutes left, rounded down.
 export function formatDueIn(expectedTime, now = Date.now()) {
   const secs = (new Date(expectedTime).getTime() - now) / 1000
+  if (secs < 0) return 'overdue'
   const mins = Math.floor(secs / 60)
-  if (mins > 1) return `${mins} mins`
-  if (mins === 1) return `${mins} min`
-  return secs >= 0 ? 'due' : 'overdue'
+  return mins === 0 ? '<1m' : `${mins}m`
 }
+
+// The expected time on a 24-hour London clock, "09:12". The seconds are dropped, not
+// rounded, so 09:12:48 is 09:12.
+const clockFormat = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'Europe/London'
+})
+export const formatArrivalTime = (expectedTime) => clockFormat.format(new Date(expectedTime))
 
 const directionOrder = [
   'Northbound',
