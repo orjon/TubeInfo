@@ -35,6 +35,8 @@ function resetState() {
     stations: structuredClone(initialStations),
     lineStations: structuredClone(initialLineStations),
     arrivals: {}, // by station id: { arrivals, arrivalsTimeStamp }
+    arrivalsInFlight: {}, // by station id: the TfL request under way, shared by everyone asking
+    tflCalls: [], // times of the calls to TfL in the last minute (lib/tflBudget.js)
     stationsTimeStamp: undefined
   }
 }

@@ -24,6 +24,11 @@ const STATUSES = '/line/mode/tube,elizabeth-line/status'
 const ARRIVALS = `/stoppoint/${WATERLOO}/arrivals`
 const STOPPOINTS = '/^\\/line\\/.+\\/stoppoints/'
 
+// Makes a station's saved arrivals look `seconds` old
+const age = (stationId, seconds) => {
+  global.serverState.arrivals[stationId].arrivalsTimeStamp = moment().subtract(seconds, 'seconds').format()
+}
+
 beforeEach(() => {
   resetState()
   vi.spyOn(console, 'log').mockImplementation(() => {}) // the server logs every request
@@ -165,18 +170,103 @@ describe('GET /api/arrivals/:stationId', () => {
     expect(calls).toHaveLength(1)
   })
 
-  it('uses the saved arrivals for 15 seconds, then asks TfL again', async () => {
+  it('uses the saved arrivals for 10 seconds, then asks TfL again', async () => {
     const { calls } = stubTfl({ [ARRIVALS]: arrivalsFixture })
-    const age = (seconds) => {
-      global.serverState.arrivals[WATERLOO].arrivalsTimeStamp = moment().subtract(seconds, 'seconds').format()
+    await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
+    age(WATERLOO, 5)
+    await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
+    expect(calls).toHaveLength(1) // 5 seconds old: still used
+    age(WATERLOO, 10)
+    await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
+    expect(calls).toHaveLength(2) // 10 seconds old: asked again
+  })
+
+  // A TfL that holds its answer until release() is called, so requests really overlap
+  function slowTfl(body, status = 200) {
+    let release
+    const gate = new Promise((resolve) => (release = resolve))
+    const calls = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        calls.push(url)
+        await gate
+        return new Response(JSON.stringify(body), { status })
+      })
+    )
+    return { calls, release }
+  }
+  const askTogether = async (count, release) => {
+    const pending = Array.from({ length: count }, () =>
+      request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`).then((r) => r)
+    )
+    await new Promise((r) => setTimeout(r, 100)) // let them all reach the server
+    release()
+    return Promise.all(pending)
+  }
+
+  it('makes one TfL call for many requests that arrive together', async () => {
+    const { calls, release } = slowTfl(arrivalsFixture)
+    const responses = await askTogether(5, release)
+    expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 200, 200])
+    expect(calls).toHaveLength(1)
+    expect(global.serverState.arrivalsInFlight).toEqual({}) // nothing left behind
+  })
+
+  it('shares a failure too, and asks again next time', async () => {
+    const { calls, release } = slowTfl({}, 500)
+    const responses = await askTogether(3, release)
+    expect(responses.map((r) => r.status)).toEqual([502, 502, 502])
+    expect(calls).toHaveLength(1)
+    await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
+    expect(calls).toHaveLength(2)
+  })
+
+  describe('when the TfL budget for the minute is used up', () => {
+    const useUpBudget = () => {
+      global.serverState.tflCalls = Array(400).fill(Date.now())
     }
+
+    it('sends the last arrivals, however old, without asking TfL', async () => {
+      const { calls } = stubTfl({ [ARRIVALS]: arrivalsFixture })
+      await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
+      age(WATERLOO, 120)
+      useUpBudget()
+      const res = await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
+      expect(res.status).toBe(200)
+      expect(res.body.arrivals.length).toBeGreaterThan(0)
+      expect(calls).toHaveLength(1) // only the first one
+    })
+
+    it('answers 503 when it has nothing saved for the station', async () => {
+      const { calls } = stubTfl({ [ARRIVALS]: arrivalsFixture })
+      useUpBudget()
+      const res = await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
+      expect(res.status).toBe(503)
+      expect(calls).toHaveLength(0)
+    })
+
+    it('asks TfL again once calls older than a minute drop out', async () => {
+      const { calls } = stubTfl({ [ARRIVALS]: arrivalsFixture })
+      global.serverState.tflCalls = Array(400).fill(Date.now() - 61 * 1000)
+      const res = await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
+      expect(res.status).toBe(200)
+      expect(calls).toHaveLength(1)
+    })
+
+    it('counts every stop of a merged station against the budget', async () => {
+      const { calls } = stubTfl({})
+      global.serverState.tflCalls = Array(397).fill(Date.now()) // room for 3; Paddington is 4
+      const res = await request(app).get('/offyoupop/api/arrivals/940GZZLUPAC')
+      expect(res.status).toBe(503)
+      expect(calls).toHaveLength(0)
+    })
+  })
+
+  it('counts each call to TfL towards the budget', async () => {
+    stubTfl({ [ARRIVALS]: arrivalsFixture })
     await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
-    age(10)
-    await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
-    expect(calls).toHaveLength(1) // 10 seconds old: still used
-    age(20)
-    await request(app).get(`/offyoupop/api/arrivals/${WATERLOO}`)
-    expect(calls).toHaveLength(2) // 20 seconds old: asked again
+    expect(global.serverState.tflCalls).toHaveLength(1)
   })
 
   it('asks TfL about every stop of a merged station and combines the answers', async () => {
