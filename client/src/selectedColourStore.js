@@ -3,7 +3,7 @@ import { COLOURS } from './favourites'
 
 // The colour of favourites last looked at on the favourites page, kept so the page opens
 // on the same one next time. Same naming as the favourites' own key.
-const KEY = 'setoff.favourites.colour.v1'
+const KEY = 'offyoupop.favourites.colour.v1'
 
 const read = () => {
   try {

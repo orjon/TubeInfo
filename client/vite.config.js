@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 // Only VITE_* variables are exposed to the browser.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '..', '')
-  const base = (env.BASE_PATH || '/setoff').replace(/\/$/, '') + '/'
+  const base = (env.BASE_PATH || '/offyoupop').replace(/\/$/, '') + '/'
   const name = env.VITE_APP_NAME || 'Off You Pop'
   const shortName = env.VITE_APP_SHORT_NAME || name
   const tagline = env.VITE_APP_TAGLINE || 'London train times'

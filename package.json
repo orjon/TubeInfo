@@ -6,10 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "server": "nodemon server.js",
-    "client": "pnpm --filter setoff-client dev",
+    "client": "pnpm --filter offyoupop-client dev",
     "dev": "concurrently \"pnpm server\" \"pnpm client\"",
-    "build": "pnpm --filter setoff-client build",
-    "test": "vitest run && pnpm --filter setoff-client test",
+    "build": "pnpm --filter offyoupop-client build",
+    "test": "vitest run && pnpm --filter offyoupop-client test",
     "test:watch": "vitest",
     "refresh-data": "node scripts/refresh-station-data.js"
   },

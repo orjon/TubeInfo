@@ -11,8 +11,8 @@ const routeTubeArrivals = require('./routes/api/arrivals')
 
 const app = express()
 
-// Everything lives under one base path, e.g. orjon.com/setoff
-const BASE_PATH = (process.env.BASE_PATH || '/setoff').replace(/\/$/, '')
+// Everything lives under one base path, e.g. orjon.com/offyoupop
+const BASE_PATH = (process.env.BASE_PATH || '/offyoupop').replace(/\/$/, '')
 const CLIENT_DIR = process.env.CLIENT_DIR || path.join(__dirname, 'client', 'dist')
 
 // Server-wide counters and cached data. Tests call resetState() between runs.
@@ -41,7 +41,7 @@ function resetState() {
 resetState()
 
 // health check, for monitoring and deploys. It lives under /api because nginx only
-// forwards /setoff/api/ to this server; every other /setoff/ path is the web page.
+// forwards /offyoupop/api/ to this server; every other /offyoupop/ path is the web page.
 app.get(`${BASE_PATH}/api/healthz`, (req, res) => {
   res.json({ ok: true, uptimeSeconds: Math.round(process.uptime()) })
 })
@@ -59,8 +59,8 @@ app.use(`${BASE_PATH}/api`, (req, res) => {
 app.use(BASE_PATH, express.static(CLIENT_DIR))
 
 // Any other address is the web app's one page, but a missing file is a real 404.
-// A file name ends in a dot and a short extension (/setoff/old.js). A station URL can
-// contain a dot too (/setoff/station/kings-cross-st.-pancras) and must still get the page.
+// A file name ends in a dot and a short extension (/offyoupop/old.js). A station URL can
+// contain a dot too (/offyoupop/station/kings-cross-st.-pancras) and must still get the page.
 const looksLikeAFile = /\.[a-z0-9]{1,5}$/i
 app.get(`${BASE_PATH}/*`, (req, res) => {
   if (looksLikeAFile.test(req.path)) return res.status(404).send('Not found')

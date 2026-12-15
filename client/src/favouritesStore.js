@@ -3,7 +3,7 @@ import { parseFavourites, cycleFavourite, removeFavourite, favouriteColour } fro
 
 // All the sites on orjon.com share one browser storage, so the key is specific to this
 // app and does not use the display name, which can change.
-const KEY = 'setoff.favourites.v1'
+const KEY = 'offyoupop.favourites.v1'
 
 const read = () => {
   try {

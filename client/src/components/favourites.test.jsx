@@ -90,7 +90,7 @@ describe('the star in front of a direction on a station page', () => {
     fireEvent.click(northern)
     expect(northern.getAttribute('aria-pressed')).toBe('true')
     expect(northern.classList.contains('yellow')).toBe(true)
-    expect(JSON.parse(window.localStorage.getItem('setoff.favourites.v1'))).toEqual([
+    expect(JSON.parse(window.localStorage.getItem('offyoupop.favourites.v1'))).toEqual([
       { stationId: KX.id, lineId: 'northern', direction: 'Northbound', colour: 'yellow' }
     ])
     // the other directions are untouched
@@ -106,7 +106,7 @@ describe('the star in front of a direction on a station page', () => {
     }
     expect([1, 2, 3, 4, 5].map(colourAfterTap)).toEqual(['yellow', 'green', 'blue', 'red', null])
     expect(northern.getAttribute('aria-pressed')).toBe('false')
-    expect(JSON.parse(window.localStorage.getItem('setoff.favourites.v1'))).toEqual([])
+    expect(JSON.parse(window.localStorage.getItem('offyoupop.favourites.v1'))).toEqual([])
   })
 
   it('says what colour it is and what the next tap does', async () => {
@@ -148,7 +148,7 @@ describe('keeping the favourites in the browser', () => {
     setStorageApi(undefined)
     renderAt(`/station/${KX.url}`)
     fireEvent.click(await star('Northern, Northbound'))
-    expect(JSON.parse(window.localStorage.getItem('setoff.favourites.v1'))).toHaveLength(1)
+    expect(JSON.parse(window.localStorage.getItem('offyoupop.favourites.v1'))).toHaveLength(1)
   })
 
   it('still works when saving fails (storage blocked), until the page is closed', async () => {
@@ -258,7 +258,7 @@ describe('the favourites page', () => {
     expect(northern.getAttribute('aria-label')).toMatch(/^Remove from favourites/)
     fireEvent.click(northern)
     await waitFor(() => expect(screen.getByText(/No yellow favourites yet/)).toBeTruthy())
-    expect(JSON.parse(window.localStorage.getItem('setoff.favourites.v1'))).toEqual([])
+    expect(JSON.parse(window.localStorage.getItem('offyoupop.favourites.v1'))).toEqual([])
   })
 
   it('shows a favourite whose station is no longer in the data, and lets you remove it', () => {
@@ -315,7 +315,7 @@ describe('choosing a colour on the favourites page', () => {
   it('opens on the colour chosen last time', () => {
     const first = renderAt('/favourites')
     fireEvent.click(colourStar('red'))
-    expect(window.localStorage.getItem('setoff.favourites.colour.v1')).toBe('red')
+    expect(window.localStorage.getItem('offyoupop.favourites.colour.v1')).toBe('red')
     first.unmount()
 
     renderAt('/favourites')
